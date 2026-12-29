@@ -3,7 +3,7 @@
 //! and use [`prepare`] + [`run_prepared`], so every frontend takes the same code path.
 
 use crate::session::{self, Config, Control, Events, PaneConfig, SourceKind};
-use clap::{parser::ValueSource, ArgMatches, CommandFactory, FromArgMatches, Parser};
+use clap::Parser;
 use eyepiece_av::{Codec, EncoderConfig, PackedAlpha};
 use eyepiece_capture::SyncMode;
 use eyepiece_link::{LinkOptions, LinkTransport, LogFn};
@@ -22,14 +22,11 @@ use std::time::Duration;
     version,
     about = "Stream the PC screen to DJI Goggles 3 over USB (tinkerglass's PC Display)",
     max_term_width = 100,
-    after_help = "The web UI (http://127.0.0.1:4174/) runs alongside and owns the settings: options \
-given here are saved, and the next start uses them. --no-web streams with only the given options \
-and saves nothing.\n\n\
-Keys (stdin, each + Enter): r recenter, i keyframe, q quit.\n\n\
+    after_help = "Keys (stdin, each + Enter): r recenter, i keyframe, q quit.\n\n\
+`pcdisplay --rpc` (alone) serves the protocol of the tinkerglass panel on stdin and stdout instead.\n\n\
 Examples:\n  \
-pcdisplay               # stream, web UI alongside\n  \
-pcdisplay --open-web    # ... and open it in the browser\n  \
-pcdisplay --no-web --encoder nvenc --bitrate 30M\n  \
+pcdisplay               # stream with the defaults\n  \
+pcdisplay --encoder nvenc --bitrate 30M\n  \
 pcdisplay --no-launch   # use the bridge of the goggles\n  \
 pcdisplay --list        # outputs / planes"
 )]
@@ -228,60 +225,6 @@ pub struct Args {
     /// FFmpeg log level (quiet, error, warning, info, verbose, debug)
     #[arg(long, default_value = "warning")]
     pub ffmpeg_log: String,
-    // ---- web UI and desktop ----
-    /// open the web UI in the browser (it runs anyway unless --no-web)
-    #[arg(long, visible_alias = "open", conflicts_with = "no_web")]
-    #[serde(skip)]
-    pub open_web: bool,
-    /// command-line mode: no web UI, stream with only the given options, save nothing, exit
-    /// when the stream ends. Implied by --list, --no-connect, --dump, --frames, --duration,
-    /// --preview and --print-pose
-    #[arg(long)]
-    #[serde(skip)]
-    pub no_web: bool,
-    /// (the default; kept for scripts)
-    #[arg(long, hide = true, conflicts_with = "no_web")]
-    #[serde(skip)]
-    pub web: bool,
-    /// show the tray icon (open the web UI, start/stop, quit); the default for a desktop start
-    #[arg(long, conflicts_with = "no_web", hide = !cfg!(feature = "tray"))]
-    #[serde(skip)]
-    pub tray: bool,
-    /// started from a desktop launcher (the .desktop file): behave like a double-click start
-    #[arg(long, hide = true, conflicts_with = "no_web")]
-    #[serde(skip)]
-    pub desktop: bool,
-}
-
-/// Options that only make sense for one run (benchmarks, diagnostics): they select the
-/// command-line mode, so they never end up in the web UI's saved settings.
-const ONE_RUN_OPTIONS: &[&str] = &["list", "no_connect", "dump", "frames", "duration", "preview", "print_pose"];
-
-/// Options about the frontend itself, never saved as settings.
-pub(crate) const FRONTEND_OPTIONS: &[&str] = &["web", "no_web", "open_web", "tray", "desktop"];
-
-/// How the binary runs: with the web UI (the default) or as a plain command-line streamer.
-#[derive(Debug, PartialEq)]
-enum Mode {
-    Web(crate::rpc::WebOptions),
-    CommandLine,
-}
-
-/// `desktop`: started without a terminal (a double-click, Finder, a desktop launcher).
-fn mode(a: &Args, overrides: &std::collections::HashSet<String>, desktop: bool) -> Mode {
-    let one_run = ONE_RUN_OPTIONS.iter().any(|name| overrides.contains(*name));
-    if a.no_web || one_run {
-        return Mode::CommandLine;
-    }
-    Mode::Web(crate::rpc::WebOptions {
-        tray: cfg!(feature = "tray") && (a.tray || desktop),
-        // a double-click should show something: the web UI
-        open_browser: a.open_web || desktop,
-        // from a terminal `pcdisplay` streams at once, as it always did; a desktop start only
-        // resumes a stream that was running when it was last closed
-        start: !desktop,
-        terminal: !desktop,
-    })
 }
 
 fn parse_rate(s: &str) -> Result<u64, String> {
@@ -493,31 +436,7 @@ pub fn main() {
         }
         return;
     }
-    let matches = Args::command().get_matches();
-    let overrides = explicit_options(&matches);
-    let a = Args::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
-    let desktop = a.desktop || crate::desktop::started_from_desktop();
-    if a.tray && !cfg!(feature = "tray") {
-        eprintln!("[pcdisplay] this build has no tray icon (feature tray)");
-        std::process::exit(2);
-    }
-    if let Mode::Web(options) = mode(&a, &overrides, desktop) {
-        match crate::rpc::run_web(a.clone(), overrides, options) {
-            Ok(()) => return,
-            // a development build without `pnpm build`: stream without the web UI (but never
-            // from a double-click, where nobody would see it)
-            Err(crate::rpc::WebError::NotBuilt(e)) if !desktop && !a.open_web && !a.tray => {
-                eprintln!("[pcdisplay] {e}; running without the web UI (--no-web)");
-            }
-            Err(e) => {
-                if desktop {
-                    crate::desktop::error_box(&e.to_string());
-                }
-                eprintln!("[pcdisplay] {e}");
-                std::process::exit(1);
-            }
-        }
-    }
+    let a = Args::parse();
     let log = log_fn();
     if let Err(e) = real_main(a, log.clone()) {
         log(format!("error: {e}"));
@@ -599,14 +518,6 @@ fn pick_connection(a: &Args) -> Result<(String, LinkTransport), String> {
             launch: (!a.no_launch).then(|| launch_args(&a.bridge_args)),
         },
     ))
-}
-
-fn explicit_options(matches: &ArgMatches) -> std::collections::HashSet<String> {
-    Args::command()
-        .get_arguments()
-        .filter(|arg| matches.value_source(arg.get_id().as_str()) == Some(ValueSource::CommandLine))
-        .map(|arg| arg.get_id().as_str().to_owned())
-        .collect()
 }
 
 /// HEVC on macOS: VideoToolbox HEVC costs about 0.3 ms more encode than H.264 there but
@@ -789,6 +700,7 @@ fn real_main(a: Args, log: LogFn) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use clap::CommandFactory;
 
     #[test]
     fn default_encoder_selection_and_tuning_match_reference() {
@@ -875,52 +787,6 @@ mod tests {
         for value in ["2", "x,3", "2,y", "2,3,4"] {
             assert!(parse_dxgi(value).is_err(), "{value}");
         }
-    }
-
-    #[test]
-    fn web_flag_parses_with_regular_options() {
-        let matches = Args::command()
-            .try_get_matches_from(["pcdisplay", "--source", "test", "--no-connect", "--web"])
-            .unwrap();
-        let overrides = explicit_options(&matches);
-        let args = Args::from_arg_matches(&matches).unwrap();
-        assert!(args.web);
-        assert_eq!(args.source, "test");
-        assert!(args.no_connect);
-        assert!(overrides.contains("web"));
-        assert!(overrides.contains("source"));
-        assert!(overrides.contains("no_connect"));
-        assert!(!overrides.contains("fps"));
-    }
-
-    fn mode_of(argv: &[&str], desktop: bool) -> Mode {
-        let matches = Args::command()
-            .try_get_matches_from(std::iter::once("pcdisplay").chain(argv.iter().copied()))
-            .unwrap();
-        mode(&Args::from_arg_matches(&matches).unwrap(), &explicit_options(&matches), desktop)
-    }
-
-    #[test]
-    fn the_web_ui_runs_by_default_and_one_run_options_select_the_command_line() {
-        let terminal = crate::rpc::WebOptions { open_browser: false, tray: false, start: true, terminal: true };
-        assert_eq!(mode_of(&[], false), Mode::Web(terminal.clone()));
-        assert_eq!(mode_of(&["--source", "test", "--bitrate", "30M"], false), Mode::Web(terminal.clone()));
-        assert_eq!(
-            mode_of(&["--open-web"], false),
-            Mode::Web(crate::rpc::WebOptions { open_browser: true, ..terminal.clone() })
-        );
-        assert_eq!(mode_of(&["--open"], false), mode_of(&["--open-web"], false));
-        assert_eq!(mode_of(&["--no-web"], false), Mode::CommandLine);
-        for one_run in [&["--list"][..], &["--no-connect"], &["--duration", "10"], &["--frames", "5"], &["--dump", "x.h264"], &["--print-pose"], &["--preview"]] {
-            assert_eq!(mode_of(one_run, false), Mode::CommandLine, "{one_run:?}");
-        }
-        assert!(matches!(mode_of(&["--web"], false), Mode::Web(_)));
-        assert!(Args::try_parse_from(["pcdisplay", "--no-web", "--open-web"]).is_err());
-        // a desktop start: the browser opens, the stream only resumes, the tray icon
-        assert_eq!(
-            mode_of(&[], true),
-            Mode::Web(crate::rpc::WebOptions { open_browser: true, tray: cfg!(feature = "tray"), start: false, terminal: false })
-        );
     }
 
     #[test]

@@ -151,14 +151,14 @@ mods/pcdisplay/bridge/build.sh host [OUTDIR]
 
 ## The program for the PC
 
-`host/` is the Rust program `pcdisplay`, and in `host/web` its controls, which its own web page and this mod's panel
-(`web/`) share. The panel runs `pcdisplay --rpc` and speaks its protocol over stdin and stdout, so no port is opened. To try
+`host/` is the Rust program `pcdisplay`, and in `host/web` its controls, which this mod's panel
+(`web/`) shows. The panel runs `pcdisplay --rpc` and speaks its protocol over stdin and stdout, so no port is opened. To try
 it from a checkout, with a tinkerglass checkout beside it:
 
 ```sh
 pnpm install --ignore-scripts                          # the packages of the panel
-(cd host/web && pnpm install && pnpm build) && (cd host && cargo build --release)
-mkdir -p out/pc/usr/bin && cp host/target/release/pcdisplay out/pc/usr/bin/ && cp -r host/web/build out/pc/usr/bin/web
+(cd host && cargo build --release)
+mkdir -p out/pc/usr/bin && cp host/target/release/pcdisplay out/pc/usr/bin/
 tar -czf out/pcdisplay-linux-x64.tar.gz -C out/pc .  # the name and layout mod.json gives for this system
 cd ../tinkerglass && pnpm tg dev host --dir=../tinkerglass-mod-pcdisplay --from=../tinkerglass-mod-pcdisplay/out
 ```

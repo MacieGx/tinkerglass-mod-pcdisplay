@@ -1,28 +1,17 @@
 # Command-line usage
 
-`pcdisplay` is a command-line program with the [web UI](web-ui.md) running alongside on the same engine.
-Run `pcdisplay --help` for every option.
+`pcdisplay` is a command-line program. Run `pcdisplay --help` for every option.
 
-## Web UI, command-line mode and tray
+## Modes
 
-- `pcdisplay` streams at once and serves the web UI at http://127.0.0.1:4174/; `--open-web` (`--open`)
-  also opens it in the browser. The terminal shows log lines and stream state; statistics are in the web UI.
-  Options given on the command line are saved as web UI settings, so the next start uses them.
-- `--no-web` is the plain command-line mode: only the given options, nothing saved, the statistics line on
-  stderr, exit when the stream ends. One-run options (`--list`, `--no-connect`, `--dump`, `--frames`,
-  `--duration`, `--preview`, `--print-pose`) select it by themselves, so a benchmark never changes the saved
-  settings; `--web` keeps the web UI with them.
-- A desktop start behaves the same on every platform: a double-click on `pcdisplay.exe` (Windows, the
-  console window closes), the app from Finder or the Dock (macOS), or the AppImage from a file manager or the
-  desktop entry (Linux, which passes `--desktop`). It opens the web UI and shows a tray icon (notification
-  area; menu bar on macOS; on Linux a StatusNotifierItem, shown by KDE and most desktops, by GNOME with the
-  AppIndicator extension): open the web UI, start or stop the stream, quit. It does not start a stream by
-  itself, but resumes one that was running when it was last closed. A second start opens the running
-  instance. Without a tray host pcdisplay runs on; the web UI's **Quit** (also there in every mode) ends
-  it. `--tray` shows the icon from a terminal too; builds without the `tray` feature have none.
-- Settings live in `%APPDATA%\eyepiece\config\eyepiece-rpc.json` on Windows, `~/.config/eyepiece/` on Linux
+- `pcdisplay [options]` streams with the given options (the CLI defaults for the rest), prints the statistics line on
+  stderr and exits when the stream ends. Nothing is saved. Keys on stdin (each + Enter): `r` recenters, `i` forces a
+  keyframe, `q` quits.
+- `pcdisplay --rpc` (no other option) is what the PC Display panel of the tinkerglass app starts: the
+  [RPC protocol](protocol/rpc.md) on stdin and stdout, with the [controls](web-ui.md) in the panel. pcdisplay opens no
+  port. The panel's settings are kept in `%APPDATA%\eyepiece\config\eyepiece-rpc.json` on Windows, `~/.config/eyepiece/` on Linux
   (`$XDG_CONFIG_HOME`) and `~/Library/Application Support/eyepiece/` on macOS; `EYEPIECE_CONFIG_DIR`
-  points elsewhere (portable installs, tests). The path is printed at start.
+  points elsewhere (portable installs, tests). They are not used by the command-line mode.
 
 ## Basic use
 
@@ -92,5 +81,5 @@ connection.
 - [Picture in picture and transparency](pip-and-transparency.md)
 - [Head tracking into games](head-tracking.md)
 - [Transport](transports.md)
-- [Web UI](web-ui.md)
+- [Controls (panel)](web-ui.md)
 - [macOS](macos.md)
