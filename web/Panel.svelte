@@ -36,33 +36,42 @@
 </script>
 
 <div class="stack pc">
-  <section class="card flat mode" aria-labelledby="pc-mode-label">
+  {#if hasProgram}
+    <section class="card flat mode" aria-labelledby="pc-mode-label">
+      <div class="row between">
+        <label class="field">
+          <span class="eyebrow" id="pc-mode-label">Streaming mode</span>
+          <select
+            id="pc-mode"
+            value={mode}
+            disabled={mode === undefined || switching}
+            onchange={(e) => choose(e.currentTarget.value as Mode)}
+          >
+            <option value="program">PC Display program</option>
+            <option value="browser">This page (browser capture)</option>
+          </select>
+        </label>
+        <span class="pill {pill.tone}" role="status"><span class="dot" class:live={phase === "streaming"}></span>{pill.text}</span>
+      </div>
+      <p class="small muted">
+        {#if mode === "program"}
+          Runs the PC Display program on this computer, which captures the screen with the GPU and encodes it with low latency.
+          It adds statistics, picture-in-picture, transparency and opentrack head tracking.
+        {:else if mode === "browser"}
+          Streams a screen or window of this computer from the page. A quick way to try it; the program has lower latency and works with any GPU.
+        {/if}
+        {#if switching}Stop the stream to switch.{/if}
+      </p>
+    </section>
+  {:else}
     <div class="row between">
-      <label class="field">
-        <span class="eyebrow" id="pc-mode-label">Streaming mode</span>
-        <select
-          id="pc-mode"
-          value={mode}
-          disabled={mode === undefined || switching}
-          onchange={(e) => choose(e.currentTarget.value as Mode)}
-        >
-          <option value="program" disabled={!hasProgram}>PC Display program{hasProgram ? "" : " (desktop app only)"}</option>
-          <option value="browser">This page (browser capture)</option>
-        </select>
-      </label>
+      <p class="small muted">
+        Streams a screen or window of this computer from the page. A quick way to try it. For lower latency and any GPU, open this
+        panel in the tinkerglass desktop app, or run <code>tg run pcdisplay</code>.
+      </p>
       <span class="pill {pill.tone}" role="status"><span class="dot" class:live={phase === "streaming"}></span>{pill.text}</span>
     </div>
-    <p class="small muted">
-      {#if mode === "program"}
-        Runs the PC Display program on this computer, which captures the screen with the GPU and encodes it with low latency.
-        It adds statistics, picture-in-picture, transparency and opentrack head tracking.
-      {:else if mode === "browser"}
-        Streams a screen or window of this computer from the page. A quick way to try it; the program has lower latency and works with any GPU.
-        {#if !hasProgram}It is the only mode in a browser: open this panel in the tinkerglass desktop app, or run <code>tg run pcdisplay</code>, to use the program.{/if}
-      {/if}
-      {#if switching}Stop the stream to switch.{/if}
-    </p>
-  </section>
+  {/if}
 
   {#if mode === "program"}
     <ProgramStream {client} onphase={(p) => (phase = p)} />
