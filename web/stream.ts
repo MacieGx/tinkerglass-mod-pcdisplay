@@ -29,8 +29,6 @@ export interface StreamOptions {
   codec: CodecPref;         // an explicit codec is honoured or refused; only "auto" falls back
   accel: AccelPref;         // hardware / software encoder, same rule
   gopSeconds?: number;      // keyframe interval (default 2 s)
-  headTracking?: boolean;   // MCU head orientation (Pose → onPose); off by default, setHeadTracking() later
-  onPose?: (p: Pose) => void;
   onStatus?: (s: StreamStats) => void;
   onEncoder?: (e: ActualEncoder) => void;   // once the encoder runs
   onLog?: (line: string) => void;
@@ -60,15 +58,9 @@ export interface StreamStats {
   encoder: string;
 }
 
-// Pose: degrees, +yaw = right, +pitch = up, +roll = right ear down; yaw is relative to
-// the direction at start / last recenter (pitch and roll are gravity-referenced).
-export interface Pose { yaw: number; pitch: number; roll: number; tDevUs: number; }
-
 export interface StreamHandle {
   readonly active: boolean;
   stop(reason?: string): Promise<void>;
-  setHeadTracking(on: boolean): void;   // starts/stops the goggles' IMU stream
-  recenter(): void;
 }
 
 const pct = (v: number[], q: number) => {
@@ -219,9 +211,6 @@ export async function startStream(o: StreamOptions): Promise<StreamHandle> {
   const waiting = new Map<string, (status: number) => void>();       // request id → acknowledgement
   const onMessage = (m: Incoming) => {
     switch (m.type) {
-      case "pose":
-        o.onPose?.({ tDevUs: m.pose.deviceUs, yaw: m.pose.yaw, pitch: m.pose.pitch, roll: m.pose.roll });
-        break;
       case "pong": {
         const rtt = nowUs() - m.pcUs;
         if (rtt < bestRtt) { bestRtt = rtt; offsetUs = m.deviceUs - (m.pcUs + rtt / 2); }
@@ -287,9 +276,6 @@ export async function startStream(o: StreamOptions): Promise<StreamHandle> {
       : status < 0 ? "the bridge did not acknowledge the stream" : `the bridge refused the stream (status ${status})`);
   if (!running || o.signal?.aborted) await abandon("panel closed");
   o.signal?.addEventListener("abort", abortStream, { once: true });
-  const setHeadTracking = (on: boolean) => { if (running) void send(encode.control(CONTROL.HEADTRACK, on)); };
-  const recenter = () => { if (running) void send(encode.control(CONTROL.RECENTER)); };
-  if (o.headTracking) setHeadTracking(true);
 
   // ---- encoder output → goggles ----
   route.chunk = (chunk) => {
@@ -380,5 +366,5 @@ export async function startStream(o: StreamOptions): Promise<StreamHandle> {
     o.onStop?.(reason);
   }
 
-  return { get active() { return running; }, stop, setHeadTracking, recenter };
+  return { get active() { return running; }, stop };
 }

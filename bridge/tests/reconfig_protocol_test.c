@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/* Run against an isolated bridge started with -N -H -1. */
+/* Run against an isolated bridge started with -N -1. */
 #include "wire_test_helpers.h"
 #include <arpa/inet.h>
 #include <assert.h>

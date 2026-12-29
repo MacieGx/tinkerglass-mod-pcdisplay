@@ -3,9 +3,9 @@
   "sdk": "^1.7.0",
   "id": "pcdisplay",
   "name": "PC Display",
-  "version": "0.8.0",
-  "summary": "Use the goggles as a PC monitor over USB, with head tracking.",
-  "description": "Shows an H.264/HEVC stream from the PC on the goggles' video plane with hardware decoding, and sends the head orientation back. Start it from More → tinkerglass → Mods → PC Display with OK on the page's first row, then connect from the tinkerglass app.",
+  "version": "0.9.0",
+  "summary": "Use the goggles as a PC monitor over USB.",
+  "description": "Shows an H.264/HEVC stream from the PC on the goggles' video plane with hardware decoding. Start it from More → tinkerglass → Mods → PC Display with OK on the page's first row, then connect from the tinkerglass app.",
   "images": [
     "docs/screenshots/waiting.png",
     "docs/screenshots/settings.png"
@@ -30,16 +30,14 @@
     "zv902": "1.0.1600"
   },
   "requires": {
-    "core.display": "^1.0.0",
-    "core.hub": "^1.0.0"
+    "core.display": "^1.0.0"
   },
   "maturity": "stable",
   "default": true,
   "capabilities": [
     "video plane",
     "hides the UI while streaming",
-    "grabs the buttons",
-    "head tracking"
+    "grabs the buttons"
   ],
   "build": {
     "protos": [
@@ -61,7 +59,6 @@
           "bridge/hwdec.c",
           "bridge/dispout.c",
           "bridge/yuv2bgra.c",
-          "bridge/headtrack.c",
           "bridge/gen/eyepiece-rpc.pb.c"
         ],
         "include": [

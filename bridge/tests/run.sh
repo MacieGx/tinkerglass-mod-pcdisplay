@@ -30,7 +30,7 @@ bash "$SRC/build.sh" "$OUT" >/dev/null
 $CC $CF $INC "$HERE/reconfig_protocol_test.c" $PB -o "$OUT/reconfig-test"
 $CC $CF $INC "$HERE/stream_protocol_test.c" $PB -o "$OUT/stream-test"
 for test in reconfig before-configure wrong-codec; do
-  "$OUT/pcdisplay_bridge_host" -N -H -1 -p 0 >"$OUT/bridge.log" 2>&1 &
+  "$OUT/pcdisplay_bridge_host" -N -1 -p 0 >"$OUT/bridge.log" 2>&1 &
   pid=$!
   trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
   for _ in $(seq 100); do
@@ -49,7 +49,7 @@ for test in reconfig before-configure wrong-codec; do
 done
 
 # options of removed experiments stay rejected (a typo must not start a bridge)
-for option in -E -D -P -a -T -t -f -B -R -M -Q -U; do
+for option in -E -D -P -a -T -t -f -B -R -M -Q -U -H -Z; do
   if "$OUT/pcdisplay_bridge_host" "$option" >/dev/null 2>&1; then
     echo "removed bridge option accepted: $option" >&2
     exit 1
