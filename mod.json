@@ -1,4 +1,5 @@
 {
+  "$schema": "https://raw.githubusercontent.com/tinkerglass-org/tinkerglass/refs/heads/main/contract/mod.schema.json",
   "schema": 3,
   "sdk": "^1.7.0",
   "id": "pcdisplay",
@@ -107,15 +108,21 @@
   "host": {
     "linux-x64": {
       "file": "pcdisplay-linux-x64.tar.gz",
-      "run": ["./usr/bin/pcdisplay"]
+      "run": [
+        "./usr/bin/pcdisplay"
+      ]
     },
     "win32-x64": {
       "file": "pcdisplay-win32-x64.tar.gz",
-      "run": ["./pcdisplay.exe"]
+      "run": [
+        "./pcdisplay.exe"
+      ]
     },
     "darwin-arm64": {
       "file": "pcdisplay-darwin-arm64.tar.gz",
-      "run": ["./PCDisplay.app/Contents/MacOS/pcdisplay"]
+      "run": [
+        "./PCDisplay.app/Contents/MacOS/pcdisplay"
+      ]
     }
   }
 }
