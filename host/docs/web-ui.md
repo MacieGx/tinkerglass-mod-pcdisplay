@@ -1,7 +1,9 @@
 # Controls (the panel)
 
 The controls of the stream (TypeScript and Svelte, `host/web/src/lib`) are shown by the PC Display panel of the
-tinkerglass app, with live settings, statistics, the head pose and an encoded preview. The panel starts
+tinkerglass app when its **Streaming mode** is *PC Display program* (the other mode, *This page*, streams from the
+browser and has no program). They have live settings, statistics, the head pose and an encoded preview, in the app's
+design tokens and in its light and dark scheme. The panel starts
 `pcdisplay --rpc` and talks to the same engine as the command line through the [RPC protocol](protocol/rpc.md) over
 the program's stdin and stdout: pcdisplay opens no port and serves no web page. The settings are kept as described in
 [usage](usage.md#modes).

@@ -25,7 +25,9 @@ panel or a dialog is open.
 
 PC side: the program `pcdisplay` (desktop capture, encoding, opentrack output; source in [host](host)). The PC Display panel of the
 tinkerglass desktop app starts it and shows its controls; in a terminal it is `tg run pcdisplay [options]`. Both download it
-from this mod's release on first use. In a browser the panel can stream a screen by itself.
+from this mod's release on first use. The panel's **Streaming mode** menu picks between that program and the page itself:
+in the desktop app the program is the default, in a browser only the page can stream (it captures a screen and encodes it
+in the browser). One stream runs at a time, so the menu is locked while a stream runs.
 
 Status: tested on firmware 01.00.1600 (menu launch, Back exit, hardware decode,
 head tracking).
@@ -49,7 +51,7 @@ bridge runs as from the menu) and open its stream once core.link answers that it
 That bridge ends with the session: at the client's `Quit`, when the stream breaks, or when no
 client came within 20 s.
 
-The web app's panel encodes with WebCodecs. Codec (H.264, H.265) and encoder (hardware,
+In the panel's *This page* mode the browser encodes with WebCodecs. Codec (H.264, H.265) and encoder (hardware,
 software) are used as chosen or refused with the reason; only **Auto** falls back (H.265 before
 H.264, hardware before software) and the panel names what it picked. Before a stream it asks the
 browser (`isConfigSupported`) for the chosen pair with several profiles, levels, CBR/VBR and
