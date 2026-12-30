@@ -30,9 +30,6 @@ from this mod's release on first use. In a browser the panel can stream a screen
 Status: tested on the Goggles 3 with firmware 01.00.1600 and on the Goggles N3 with 01.00.1500 (menu
 launch, Back exit, hardware decode, head tracking).
 
-The Goggles N3 have no tinkerglass USB mode, which `pcdisplay` needs. There the PC side is the panel in a browser,
-over ADB, and head tracking only moves the panel's preview: OpenTrack output needs `pcdisplay`.
-
 ## Usage
 
 1. On the goggles: **More → tinkerglass → Mods → PC Display** opens its page; OK on its first row
